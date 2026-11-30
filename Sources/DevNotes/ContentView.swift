@@ -2317,6 +2317,27 @@ private struct GrowingTextEditor: View {
     }
 }
 
+private struct TableRowLayout: Layout {
+    let columnCount: Int
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let columns = CGFloat(max(columnCount, 1))
+        let width = proposal.width ?? columns * 92
+        let cell = ProposedViewSize(width: width / columns, height: nil)
+        let height = subviews.map { $0.sizeThatFits(cell).height }.max() ?? 0
+        return CGSize(width: width, height: max(34, ceil(height)))
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let width = bounds.width / CGFloat(max(columnCount, 1))
+        let cell = ProposedViewSize(width: width, height: bounds.height)
+        for (column, view) in subviews.enumerated() {
+            view.place(at: CGPoint(x: bounds.minX + CGFloat(column) * width, y: bounds.minY),
+                       anchor: .topLeading, proposal: cell)
+        }
+    }
+}
+
 private struct TableBlockEditor: View {
     @Binding var table: [[String]]
     let suggestedName: String
@@ -2329,28 +2350,42 @@ private struct TableBlockEditor: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Grid(horizontalSpacing: 0, verticalSpacing: 0) {
+            VStack(spacing: 0) {
                 ForEach(table.indices, id: \.self) { row in
-                    GridRow {
+                    TableRowLayout(columnCount: columnCount) {
                         ForEach(table[row].indices, id: \.self) { column in
-                            TextField(
-                                "",
-                                text: StableBindings.cell(
-                                    row: row,
-                                    column: column,
-                                    fallback: table[row][column],
-                                    in: $table
-                                )
-                            )
-                                .focused($focusedCell, equals: "\(row):\(column)")
-                                .textFieldStyle(.plain)
+                            let value = table[row][column]
+                            // Measure at the final column width, including an empty trailing line.
+                            Text(verbatim: value + "\u{200B}")
+                                .lineLimit(nil)
+                                .fixedSize(horizontal: false, vertical: true)
+                                .hidden()
+                                .padding(.horizontal, 3)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .overlay(alignment: .topLeading) {
+                                    TextField("", text: StableBindings.cell(
+                                        row: row, column: column, fallback: value, in: $table
+                                    ), axis: .vertical)
+                                    .focused($focusedCell, equals: "\(row):\(column)")
+                                    .textFieldStyle(.plain)
+                                    .lineLimit(nil)
+                                }
                                 .font(.system(size: 13, weight: row == 0 ? .semibold : .regular))
                                 .foregroundStyle(AppTheme.ink)
+                                .padding(.vertical, 6)
                                 .padding(.horizontal, 8)
-                                .frame(minWidth: 92, minHeight: 34, alignment: .leading)
+                                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                                 .background(row == 0 ? AppTheme.subtleFill : Color.clear)
-                                .overlay(Rectangle().stroke(AppTheme.line, lineWidth: 0.5))
+                                .overlay(Rectangle().stroke(AppTheme.line, lineWidth: 0.5).allowsHitTesting(false))
                         }
+                    }
+                }
+            }
+            .background {
+                if focusedCell != nil {
+                    TableClickMonitor {
+                        focusedCell = nil
+                        isFocused = false
                     }
                 }
             }
@@ -2412,6 +2447,42 @@ private struct TableBlockEditor: View {
             showingExportError = true
         }
     }
+}
+
+// Observe mouse-down before AppKit dispatches it, so the clicked control can
+// take focus normally even when the table was editing a text selection.
+private struct TableClickMonitor: NSViewRepresentable {
+    let onClickOutside: () -> Void
+
+    final class BoundsView: NSView {
+        var monitor: Any?
+        var onClickOutside: (() -> Void)?
+
+        override func hitTest(_ point: NSPoint) -> NSView? { nil }
+
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            stopMonitoring()
+            guard window != nil else { return }
+            monitor = NSEvent.addLocalMonitorForEvents(matching: .leftMouseDown) { [weak self] event in
+                if let self, let window = self.window, event.window === window,
+                   !self.bounds.contains(self.convert(event.locationInWindow, from: nil)) {
+                    window.makeFirstResponder(nil)
+                    self.onClickOutside?()
+                }
+                return event
+            }
+        }
+
+        func stopMonitoring() {
+            if let monitor { NSEvent.removeMonitor(monitor) }
+            monitor = nil
+        }
+    }
+
+    func makeNSView(context: Context) -> BoundsView { BoundsView() }
+    func updateNSView(_ view: BoundsView, context: Context) { view.onClickOutside = onClickOutside }
+    static func dismantleNSView(_ view: BoundsView, coordinator: ()) { view.stopMonitoring() }
 }
 
 private struct BlockDropDelegate: DropDelegate {
