@@ -9,6 +9,7 @@ struct LinkAwareTextEditor: View {
     var strikethrough = false
     var submitOnReturn = false
     var isFocused: Binding<Bool>?
+    var onChecklistPaste: ((String, NSRange) -> Bool)?
     var onMarkdownTablePaste: (([[String]]) -> Void)?
     var onSubmit: (() -> Void)?
     var onNewTextBlock: (() -> Void)?
@@ -27,6 +28,7 @@ struct LinkAwareTextEditor: View {
             isFocused: isFocused,
             onSubmit: onSubmit,
             onNewTextBlock: onNewTextBlock,
+            onChecklistPaste: onChecklistPaste,
             onMarkdownTablePaste: onMarkdownTablePaste
         )
         .frame(height: max(minimumHeight, measuredHeight))
@@ -44,6 +46,7 @@ private struct LinkTextViewRepresentable: NSViewRepresentable {
     let isFocused: Binding<Bool>?
     let onSubmit: (() -> Void)?
     let onNewTextBlock: (() -> Void)?
+    let onChecklistPaste: ((String, NSRange) -> Bool)?
     let onMarkdownTablePaste: (([[String]]) -> Void)?
 
     func makeCoordinator() -> Coordinator {
@@ -119,6 +122,7 @@ private struct LinkTextViewRepresentable: NSViewRepresentable {
         textView.submitOnReturn = submitOnReturn
         textView.onSubmit = onSubmit
         textView.onNewTextBlock = onNewTextBlock
+        textView.onChecklistPaste = onChecklistPaste
         textView.markdownTablePasteHandler = { source in
             guard let onMarkdownTablePaste,
                   let table = MarkdownTableParser.parse(source) else { return false }
@@ -207,6 +211,7 @@ private final class ClickableLinkTextView: NSTextView {
     var onSubmit: (() -> Void)?
     var onNewTextBlock: (() -> Void)?
     var linkHandler: ((Any) -> Void)?
+    var onChecklistPaste: ((String, NSRange) -> Bool)?
     var markdownTablePasteHandler: ((String) -> Bool)?
 
     override func viewDidMoveToWindow() {
@@ -268,7 +273,7 @@ private final class ClickableLinkTextView: NSTextView {
 
     override func paste(_ sender: Any?) {
         if let source = NSPasteboard.general.string(forType: .string),
-           markdownTablePasteHandler?(source) == true {
+           onChecklistPaste?(source, selectedRange()) == true || markdownTablePasteHandler?(source) == true {
             return
         }
         super.paste(sender)

@@ -893,6 +893,12 @@ private struct NoteEditorView: View {
                                         noteTitle: note.displayTitle,
                                         reminderMode: reminderMode,
                                         onReminderRequest: { reminderTarget = $0 },
+                                        onChecklistPaste: { source, selection in
+                                            guard let last = note.pasteChecklist(source, at: block.id, selection: selection) else { return false }
+                                            focusedBlock = last
+                                            newBlockToReveal = last
+                                            return true
+                                        },
                                         onMarkdownTablePaste: { table in
                                             insert(table: table, at: block.id)
                                         },
@@ -1398,6 +1404,7 @@ private struct BlockEditor: View {
     let noteTitle: String
     let reminderMode: Bool
     let onReminderRequest: (ReminderTarget) -> Void
+    let onChecklistPaste: (String, NSRange) -> Bool
     let onMarkdownTablePaste: ([[String]]) -> Void
     let onNewTextBlock: () -> Void
     let dragProvider: () -> NSItemProvider
@@ -1472,6 +1479,7 @@ private struct BlockEditor: View {
                                 monospaced: false,
                                 isFocused: $isFocused,
                                 strikethrough: block.isChecked,
+                                onChecklistPaste: onChecklistPaste,
                                 onNewTextBlock: onNewTextBlock
                             )
                                 .opacity(block.isChecked ? 0.55 : 1)
@@ -2273,6 +2281,7 @@ private struct GrowingTextEditor: View {
     let monospaced: Bool
     var isFocused: Binding<Bool>?
     var strikethrough = false
+    var onChecklistPaste: ((String, NSRange) -> Bool)?
     var onMarkdownTablePaste: (([[String]]) -> Void)?
     var onNewTextBlock: (() -> Void)?
     @FocusState private var codeFocused: Bool
@@ -2302,6 +2311,7 @@ private struct GrowingTextEditor: View {
                     minimumHeight: 54,
                     strikethrough: strikethrough,
                     isFocused: isFocused,
+                    onChecklistPaste: onChecklistPaste,
                     onMarkdownTablePaste: onMarkdownTablePaste,
                     onNewTextBlock: onNewTextBlock
                 )
