@@ -63,7 +63,7 @@ private struct LinkTextViewRepresentable: NSViewRepresentable {
         textView.allowsUndo = true
         textView.isVerticallyResizable = true
         textView.isHorizontallyResizable = false
-        textView.textContainerInset = NSSize(width: 5, height: 7)
+        textView.textContainerInset = NSSize(width: 5, height: 3)
         textView.textContainer?.lineFragmentPadding = 0
         textView.textContainer?.widthTracksTextView = true
         textView.textContainer?.containerSize = NSSize(
