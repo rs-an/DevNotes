@@ -879,7 +879,7 @@ private struct NoteEditorView: View {
 
                     ScrollViewReader { proxy in
                         ScrollView {
-                            VStack(spacing: 12) {
+                            VStack(spacing: 4) {
                                 ForEach(note.blocks) { block in
                                     BlockEditor(
                                         block: StableBindings.element(for: block, in: $note.blocks),
@@ -1414,7 +1414,7 @@ private struct BlockEditor: View {
             Image(systemName: "line.3.horizontal")
                 .font(.system(size: 11, weight: .semibold))
                 .foregroundStyle(AppTheme.muted.opacity(0.45))
-                .frame(width: 15, height: 30)
+                .frame(width: 15, height: 26)
                 .contentShape(Rectangle())
                 .onDrag(dragProvider)
                 .help("Перетащить блок")
@@ -1455,7 +1455,8 @@ private struct BlockEditor: View {
                         onSelect: onReminderRequest
                     ) {
                         GrowingTextEditor(text: $block.text, placeholder: "Код…", monospaced: true, isFocused: $isFocused)
-                            .padding(10)
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 4)
                             .background(AppTheme.codeBackground, in: RoundedRectangle(cornerRadius: 10))
                     }
                 case .checklist:
@@ -1472,7 +1473,7 @@ private struct BlockEditor: View {
                             Toggle("", isOn: $block.isChecked)
                                 .toggleStyle(.checkbox)
                                 .labelsHidden()
-                                .padding(.top, 7)
+                                .padding(.top, 4)
                             GrowingTextEditor(
                                 text: $block.text,
                                 placeholder: "Задача…",
@@ -2301,14 +2302,14 @@ private struct GrowingTextEditor: View {
                     .font(.system(size: 14, design: .monospaced))
                     .foregroundStyle(AppTheme.ink)
                     .scrollContentBackground(.hidden)
-                    .frame(minHeight: 84)
+                    .frame(minHeight: 28)
                     .fixedSize(horizontal: false, vertical: true)
             } else {
                 LinkAwareTextEditor(
                     text: $text,
                     placeholder: placeholder,
                     font: .systemFont(ofSize: 16),
-                    minimumHeight: 54,
+                    minimumHeight: 26,
                     strikethrough: strikethrough,
                     isFocused: isFocused,
                     onChecklistPaste: onChecklistPaste,
