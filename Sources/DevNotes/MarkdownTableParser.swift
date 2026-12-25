@@ -30,13 +30,27 @@ enum MarkdownTableParser {
     }
 
     private static func cells(in line: String) -> [String] {
-        let normalized = line.replacingOccurrences(of: "\\|", with: "|")
-        var parts = normalized
-            .split(separator: "|", omittingEmptySubsequences: false)
-            .map { String($0).trimmingCharacters(in: .whitespaces) }
-
-        if normalized.hasPrefix("|") && parts.first?.isEmpty == true { parts.removeFirst() }
-        if normalized.hasSuffix("|") && parts.last?.isEmpty == true { parts.removeLast() }
+        var parts = [""]
+        var escaped = false
+        var trailingDelimiter = false
+        for character in line {
+            trailingDelimiter = character == "|" && !escaped
+            if trailingDelimiter {
+                parts.append("")
+            } else if escaped {
+                if character != "|" { parts[parts.count - 1].append("\\") }
+                parts[parts.count - 1].append(character)
+                escaped = false
+            } else if character == "\\" {
+                escaped = true
+            } else {
+                parts[parts.count - 1].append(character)
+            }
+        }
+        if escaped { parts[parts.count - 1].append("\\") }
+        if trailingDelimiter { parts.removeLast() }
+        if line.hasPrefix("|") { parts.removeFirst() }
+        parts = parts.map { $0.trimmingCharacters(in: .whitespaces) }
         return parts
     }
 
