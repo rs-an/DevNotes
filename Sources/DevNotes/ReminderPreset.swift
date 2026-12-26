@@ -34,6 +34,19 @@ struct ReminderPreset: Identifiable, Codable, Equatable {
             }
         }
 
+        func title(for count: Int) -> String {
+            if (11...14).contains(count % 100) { return title }
+            switch (self, count % 10) {
+            case (.minutes, 1): return "минуту"
+            case (.minutes, 2...4): return "минуты"
+            case (.hours, 1): return "час"
+            case (.hours, 2...4): return "часа"
+            case (.days, 1): return "день"
+            case (.days, 2...4): return "дня"
+            default: return title
+            }
+        }
+
         var seconds: TimeInterval {
             switch self {
             case .minutes: return 60
@@ -71,7 +84,8 @@ struct ReminderPreset: Identifiable, Codable, Equatable {
     var summary: String {
         switch rule {
         case .after:
-            return "через \(amount) \(unit.title)"
+            let count = max(amount, 1)
+            return "через \(count) \(unit.title(for: count))"
         case .todayAt:
             return "сегодня, \(formattedTime)"
         case .tomorrowAt:
