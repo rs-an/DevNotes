@@ -16,6 +16,10 @@ extension Note {
                 title = String(title.dropFirst()).trimmingCharacters(in: .whitespaces)
                 hasMarker = true
             }
+            if let range = title.range(of: #"^[0-9]+[.)]\s+"#, options: .regularExpression) {
+                title.removeSubrange(range)
+                hasMarker = true
+            }
             var task = tasks.isEmpty ? original : NoteBlock.checklist()
             let box = title.prefix(3).lowercased()
             if ["[ ]", "[x]"].contains(box), title.count == 3 || title.dropFirst(3).first?.isWhitespace == true {
