@@ -87,7 +87,9 @@ struct ReminderPreset: Identifiable, Codable, Equatable {
             let count = max(amount, 1)
             return "через \(count) \(unit.title(for: count))"
         case .todayAt:
-            return "сегодня, \(formattedTime)"
+            let now = Date()
+            let day = Calendar.current.isDate(now, inSameDayAs: fireDate(from: now)) ? "сегодня" : "завтра"
+            return "\(day), \(formattedTime)"
         case .tomorrowAt:
             return "завтра, \(formattedTime)"
         case .specificDate:
