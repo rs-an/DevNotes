@@ -47,11 +47,11 @@ struct ReminderPreset: Identifiable, Codable, Equatable {
             }
         }
 
-        var seconds: TimeInterval {
+        var calendarComponent: Calendar.Component {
             switch self {
-            case .minutes: return 60
-            case .hours: return 3_600
-            case .days: return 86_400
+            case .minutes: return .minute
+            case .hours: return .hour
+            case .days: return .day
             }
         }
     }
@@ -69,7 +69,7 @@ struct ReminderPreset: Identifiable, Codable, Equatable {
         let calendar = Calendar.current
         switch rule {
         case .after:
-            return now.addingTimeInterval(TimeInterval(max(amount, 1)) * unit.seconds)
+            return calendar.date(byAdding: unit.calendarComponent, value: max(amount, 1), to: now) ?? now
         case .todayAt:
             let today = calendar.date(bySettingHour: hour, minute: minute, second: 0, of: now) ?? now
             return today > now ? today : calendar.date(byAdding: .day, value: 1, to: today) ?? today
