@@ -61,6 +61,7 @@ struct NotesVaultChecks {
         var note = Note()
         note.title = "Synthetic note"
         note.blocks = [.text("text"), .code("code"), .image(marker), .table(), .checklist("task"), .bulletedList()]
+        note.blocks[3].table = [["A\nB", "C"], ["D", "E\nF"]]
         note.labels = ["label"]
         note.deletedAt = Date()
         let original = NotesArchive(notes: [note], createdLabels: ["label"],

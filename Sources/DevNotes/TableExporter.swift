@@ -141,8 +141,8 @@ enum TableExporter {
                 let style = rowIndex == 0 ? 1 : (rowIndex.isMultiple(of: 2) ? 2 : 0)
                 return "<c r=\"\(reference)\" s=\"\(style)\" t=\"inlineStr\"><is><t xml:space=\"preserve\">\(xmlEscaped(value))</t></is></c>"
             }.joined()
-            let height = rowIndex == 0 ? 26 : 22
-            return "<row r=\"\(rowIndex + 1)\" ht=\"\(height)\" customHeight=\"1\">\(cells)</row>"
+            // Let Excel fit wrapped cells to the actual font and column width.
+            return "<row r=\"\(rowIndex + 1)\">\(cells)</row>"
         }.joined()
 
         return """

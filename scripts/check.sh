@@ -20,3 +20,4 @@ run_check access -parse-as-library "${common[@]}" Sources/DevNotes/LaunchAccess.
 run_check bindings Sources/DevNotes/Models.swift Sources/DevNotes/StableBindings.swift Checks/BindingChecks/main.swift
 run_check dictation Sources/DevNotes/DictationTranscript.swift Checks/DictationTranscriptChecks/main.swift
 run_check export Sources/DevNotes/TableExporter.swift Checks/TableExportChecks/main.swift
+run_check markdown Sources/DevNotes/MarkdownTableParser.swift Checks/MarkdownTableChecks/main.swift
