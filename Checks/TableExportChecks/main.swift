@@ -17,7 +17,7 @@ precondition(csv.contains("\"строка\nс переносом\""))
 
 let destination = root.appendingPathComponent("table.xlsx")
 try Data("previous export".utf8).write(to: destination)
-try TableExporter.writeXLSX([["Название", "Значение"], ["A & B", "=1+1"]], to: destination)
+try TableExporter.writeXLSX([["Название", "Значение"], ["A & B", "=1+1"], ["one\ntwo", "three"]], to: destination)
 let unzip = Process()
 let output = Pipe()
 unzip.executableURL = URL(fileURLWithPath: "/usr/bin/unzip")
@@ -28,6 +28,8 @@ let xml = String(decoding: output.fileHandleForReading.readDataToEndOfFile(), as
 unzip.waitUntilExit()
 precondition(unzip.terminationStatus == 0)
 precondition(xml.contains("A &amp; B"))
+precondition(xml.contains("one\ntwo"))
+precondition(!xml.contains("customHeight"))
 precondition(xml.contains("t=\"inlineStr\""))
 precondition(!xml.contains("<f>"))
 
